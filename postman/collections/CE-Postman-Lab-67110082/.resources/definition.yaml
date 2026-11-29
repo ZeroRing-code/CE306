@@ -10,31 +10,24 @@ description: |-
 variables:
   - key: base_url
     value: https://jsonplaceholder.typicode.com
-    disabled: false
     secret: false
   - key: echo_url
     value: https://postman-echo.com
-    disabled: false
     secret: false
   - key: user_id
     value: "1"
-    disabled: false
     secret: false
   - key: post_id
     value: "1"
-    disabled: false
     secret: false
   - key: existing_post_id
     value: "1"
-    disabled: false
     secret: false
   - key: created_post_id
     value: ""
-    disabled: false
     secret: false
   - key: auth_password_0p46
     secret: true
-    disabled: false
 scripts:
   - type: http:beforeRequest
     code: |-
