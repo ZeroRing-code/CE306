@@ -1,6 +1,9 @@
 $kind: http-request
+description: "กด Send → รูป4: method+URL+response (200, {}) / รูป5: Test Results 2 passed"
 url: https://jsonplaceholder.typicode.com/posts/2
 method: DELETE
+headers:
+  User-Agent: PostmanRuntime/7.44.0
 auth:
   type: noauth
 scripts:

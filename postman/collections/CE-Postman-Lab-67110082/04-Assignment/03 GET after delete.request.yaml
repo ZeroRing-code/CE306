@@ -1,6 +1,9 @@
 $kind: http-request
+description: "กด Send หลังข้อ 02 → รูป6: method+URL+response (200, id=2) / รูป7: Test Results 2 passed"
 url: https://jsonplaceholder.typicode.com/posts/2
 method: GET
+headers:
+  User-Agent: PostmanRuntime/7.44.0
 auth:
   type: noauth
 scripts:

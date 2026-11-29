@@ -1,0 +1,3 @@
+$kind: collection
+description: กด Send ตามลำดับ รูป1 (PUT) → รูป2 (DELETE) → รูป3 (GET after delete) แล้วแคปภาพแต่ละอัน
+order: 5000

@@ -1,8 +1,10 @@
 $kind: http-request
+description: "กด Send → รูป2: method+URL+Body+response (200, title เป็นชื่อเรา) / รูป3: Test Results 2 passed"
 url: https://jsonplaceholder.typicode.com/posts/2
 method: PUT
 headers:
   Content-Type: application/json
+  User-Agent: PostmanRuntime/7.44.0
 body:
   type: json
   content: |-

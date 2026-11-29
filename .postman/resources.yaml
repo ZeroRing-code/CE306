@@ -6,7 +6,7 @@ workspace:
 
 cloudResources:
   collections:
-    ../postman/collections/CE-Postman-Lab-67110082: dd23f85f-a3b4-4210-9cd7-cb764a786b9f
+    ../postman/collections/CE-Postman-Lab-67110082: c48bc748-b393-43af-9361-7ca98ef0b862
 
 # All resources in the `postman/` folder are automatically registered in Local View.
 # Point to additional files outside the `postman/` folder to register them individually. Example:
