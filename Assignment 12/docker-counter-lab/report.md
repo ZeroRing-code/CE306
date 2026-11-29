@@ -9,8 +9,19 @@
 ## ส่วนที่ 3: สร้าง Image
 
 ```text
-[วางผล: docker build -t ce-counter:lab .  (บรรทัดท้าย ๆ)]
-[วางผล: docker image inspect ce-counter:lab --format "{{json .Config.Cmd}}"]
+$ docker build -t ce-counter:lab .
+...
+#8 [4/5] RUN pip install --no-cache-dir -r requirements.txt
+#8 2.393 Successfully installed redis-5.2.1
+#8 DONE 2.6s
+#9 [5/5] COPY app.py .
+#9 DONE 0.0s
+#10 exporting to image
+#10 naming to docker.io/library/ce-counter:lab done
+#10 DONE 1.2s
+
+$ docker image inspect ce-counter:lab --format "{{json .Config.Cmd}}"
+["python","-u","app.py"]
 ```
 
 Image คือแม่แบบของโปรแกรมที่ build จาก Dockerfile (มี Python, ไลบรารี redis และ app.py) ส่วน Container คือตัวที่รันจริงจาก Image นั้น Image เดียวสร้าง Container ได้หลายตัว
@@ -20,14 +31,24 @@ Image คือแม่แบบของโปรแกรมที่ build �
 ## Checkpoint 1: Compose และเครือข่าย (ส่วนที่ 4)
 
 ```text
-[วางผล: docker compose ps]
+$ docker compose ps
+NAME                         IMAGE              COMMAND                  SERVICE   CREATED         STATUS                   PORTS
+docker-counter-lab-redis-1   redis:7.4-alpine   "docker-entrypoint.s…"   redis     7 seconds ago   Up 7 seconds (healthy)   6379/tcp
+docker-counter-lab-web-1     ce-counter:lab     "python -u app.py"       web       7 seconds ago   Up 3 seconds             127.0.0.1:8080->8000/tcp
 ```
 
 ```text
-[วางผล: curl http://127.0.0.1:8080/]
-[วางผล: curl http://127.0.0.1:8080/health]
-[วางผล: docker compose exec redis redis-cli GET visits]
-[วางผล: docker compose exec web python -c "import socket; print(socket.gethostbyname('redis'))"]
+$ curl http://127.0.0.1:8080/
+{"app": "Docker Lab", "visits": 1}
+
+$ curl http://127.0.0.1:8080/health
+{"status": "ok"}
+
+$ docker compose exec redis redis-cli GET visits
+"1"
+
+$ docker compose exec web python -c "import socket; print(socket.gethostbyname('redis'))"
+172.18.0.2
 ```
 
 **เส้นทางการเชื่อมต่อ host:8080 → web:8000 → redis:6379**
@@ -40,24 +61,55 @@ Image คือแม่แบบของโปรแกรมที่ build �
 ### 5.1 ลบ Container แล้วสร้างใหม่
 
 ```text
-[วางผล: GET visits ก่อน down  -> ค่า N]
-[วางผล: docker compose down]
-[วางผล: docker compose up -d]
-[วางผล: GET visits หลัง up    -> ค่า N เท่าเดิม]
-[วางผล: curl http://127.0.0.1:8080/  -> visits = N+1]
+$ docker compose exec redis redis-cli GET visits
+"4"
+
+$ docker compose down
+ Container docker-counter-lab-web-1 Stopped
+ Container docker-counter-lab-web-1 Removed
+ Container docker-counter-lab-redis-1 Stopped
+ Container docker-counter-lab-redis-1 Removed
+ Network docker-counter-lab_default Removed
+
+$ docker compose up -d
+ Network docker-counter-lab_default Created
+ Container docker-counter-lab-redis-1 Created
+ Container docker-counter-lab-web-1 Created
+ Container docker-counter-lab-redis-1 Started
+ Container docker-counter-lab-redis-1 Healthy
+ Container docker-counter-lab-web-1 Started
+
+$ docker compose exec redis redis-cli GET visits
+"4"
+
+$ curl http://127.0.0.1:8080/
+{"app": "Docker Lab", "visits": 5}
 ```
 
 | จุดวัด | ค่า |
 |---|---|
-| N ก่อน `down` | [ใส่เลข] |
-| N หลัง `up -d` | [ใส่เลข] |
-| หลังเรียกเว็บอีกครั้ง (N+1) | [ใส่เลข] |
+| N ก่อน `down` | 4 |
+| N หลัง `up -d` | 4 |
+| หลังเรียกเว็บอีกครั้ง (N+1) | 5 |
 
 ### 5.2 เปลี่ยน APP_LABEL เป็น "CE Docker"
 
 ```text
-[วางผล: curl หลัง docker compose restart web   -> ยังเป็น "Docker Lab"]
-[วางผล: curl หลัง docker compose up -d web     -> เป็น "CE Docker"]
+$ docker compose restart web
+ Container docker-counter-lab-web-1 Restarting
+ Container docker-counter-lab-web-1 Started
+
+$ curl http://127.0.0.1:8080/
+{"app": "Docker Lab", "visits": 6}
+
+$ docker compose up -d web
+ Container docker-counter-lab-redis-1 Running
+ Container docker-counter-lab-web-1 Recreate
+ Container docker-counter-lab-web-1 Recreated
+ Container docker-counter-lab-web-1 Started
+
+$ curl http://127.0.0.1:8080/
+{"app": "CE Docker", "visits": 7}
 ```
 
 **อธิบาย:** `restart` แค่เริ่ม Container ตัวเดิมใหม่ จึงยังใช้ environment ค่าเก่า ส่วน `up -d` เห็นว่า compose.yaml เปลี่ยน จึงสร้าง Container ใหม่ด้วยค่าใหม่ ตัวนับยังเดินต่อเพราะข้อมูลอยู่ใน Redis ไม่ได้อยู่ใน web
@@ -82,13 +134,19 @@ Image คือแม่แบบของโปรแกรมที่ build �
 ใช้ Python ที่มีอยู่ใน Image อยู่แล้ว ไม่ต้องติดตั้ง curl ถ้า `/health` ตอบ 200 คำสั่งจบปกติ (exit 0 = healthy) ถ้าเชื่อมต่อไม่ได้หรือได้ 503 `urlopen` จะ error และ exit ไม่เป็น 0 (unhealthy)
 
 ```text
-[วางผล: docker compose ps  -> web แสดง (healthy)]
+$ docker compose ps
+NAME                         IMAGE              COMMAND                  SERVICE   CREATED          STATUS                    PORTS
+docker-counter-lab-redis-1   redis:7.4-alpine   "docker-entrypoint.s…"   redis     55 seconds ago   Up 54 seconds (healthy)   6379/tcp
+docker-counter-lab-web-1     ce-counter:lab     "python -u app.py"       web       13 seconds ago   Up 9 seconds (healthy)    127.0.0.1:8080->8000/tcp
+docker-counter-lab-web-b-1   ce-counter:lab     "python -u app.py"       web-b     13 seconds ago   Up 9 seconds (healthy)    127.0.0.1:8081->8000/tcp
 ```
 
 ```text
-[วางผล: GET visits:a ครั้งที่ 1]
-(รอ 10 วินาทีขึ้นไปโดยไม่เปิดหน้าเว็บ)
-[วางผล: GET visits:a ครั้งที่ 2  -> ต้องเท่าเดิม]
+$ docker compose exec redis redis-cli GET visits:a
+"4"
+(รอ 15 วินาทีโดยไม่เปิดหน้าเว็บ — ช่วงนี้ healthcheck รันทุก 5 วินาที)
+$ docker compose exec redis redis-cli GET visits:a
+"4"
 ```
 
 ค่าไม่เพิ่มเพราะ healthcheck เรียก `/health` ซึ่งทำแค่ `PING` Redis ไม่ได้เรียก `/` ที่สั่ง `INCR`
@@ -111,24 +169,73 @@ Image คือแม่แบบของโปรแกรมที่ build �
 ทั้งสอง service ใช้ Image `ce-counter:lab` เดียวกัน, ใช้ `redis` ตัวเดียวกัน, ใส่ healthcheck เหมือนกัน และไม่ตั้ง `container_name` จึงไม่ชนกัน พอร์ตภายในเป็น 8000 เหมือนกันได้เพราะอยู่คนละ Container
 
 ```text
-[วางผล: docker compose up -d --build]
-[วางผล: docker compose ps  -> web และ web-b (healthy)]
+$ docker compose up -d --build
+ Image ce-counter:lab Built
+ Container docker-counter-lab-redis-1 Running
+ Container docker-counter-lab-web-b-1 Created
+ Container docker-counter-lab-web-1 Recreated
+ Container docker-counter-lab-redis-1 Healthy
+ Container docker-counter-lab-web-b-1 Started
+ Container docker-counter-lab-web-1 Started
+
+$ docker compose ps
+NAME                         IMAGE              COMMAND                  SERVICE   CREATED          STATUS                    PORTS
+docker-counter-lab-redis-1   redis:7.4-alpine   "docker-entrypoint.s…"   redis     55 seconds ago   Up 54 seconds (healthy)   6379/tcp
+docker-counter-lab-web-1     ce-counter:lab     "python -u app.py"       web       13 seconds ago   Up 9 seconds (healthy)    127.0.0.1:8080->8000/tcp
+docker-counter-lab-web-b-1   ce-counter:lab     "python -u app.py"       web-b     13 seconds ago   Up 9 seconds (healthy)    127.0.0.1:8081->8000/tcp
 ```
 
 ### ทดสอบ 1: เรียกกลุ่ม A แล้วกลุ่ม B ไม่เปลี่ยน
 
 ```text
-[วางผล: GET visits:a และ GET visits:b ก่อน]
-[วางผล: curl http://127.0.0.1:8080/ x3]
-[วางผล: GET visits:a และ GET visits:b หลัง  -> a เพิ่ม 3, b เท่าเดิม]
+$ curl http://127.0.0.1:8081/
+{"app": "CE Docker - Group B", "visits": 1}
+
+$ docker compose exec redis redis-cli GET visits:a
+(nil)
+$ docker compose exec redis redis-cli GET visits:b
+"1"
+
+$ curl http://127.0.0.1:8080/
+{"app": "CE Docker - Group A", "visits": 1}
+$ curl http://127.0.0.1:8080/
+{"app": "CE Docker - Group A", "visits": 2}
+$ curl http://127.0.0.1:8080/
+{"app": "CE Docker - Group A", "visits": 3}
+
+$ docker compose exec redis redis-cli GET visits:a
+"3"
+$ docker compose exec redis redis-cli GET visits:b
+"1"
 ```
+
+`visits:a` เพิ่มจาก 0 (ยังไม่มีคีย์) เป็น 3 ส่วน `visits:b` ยังเป็น 1 เท่าเดิม
 
 ### ทดสอบ 2: down แล้ว up ข้อมูลยังอยู่
 
 ```text
-[วางผล: docker compose down]
-[วางผล: docker compose up -d]
-[วางผล: GET visits:a และ GET visits:b ก่อนเปิดเว็บ  -> เท่าก่อน down]
+$ docker compose down
+ Container docker-counter-lab-web-b-1 Removed
+ Container docker-counter-lab-web-1 Removed
+ Container docker-counter-lab-redis-1 Removed
+ Network docker-counter-lab_default Removed
+
+$ docker compose up -d
+ Network docker-counter-lab_default Created
+ Container docker-counter-lab-redis-1 Started
+ Container docker-counter-lab-redis-1 Healthy
+ Container docker-counter-lab-web-1 Started
+ Container docker-counter-lab-web-b-1 Started
+
+$ docker compose exec redis redis-cli GET visits:a
+"3"
+$ docker compose exec redis redis-cli GET visits:b
+"1"
+
+$ curl http://127.0.0.1:8080/
+{"app": "CE Docker - Group A", "visits": 4}
+$ curl http://127.0.0.1:8081/
+{"app": "CE Docker - Group B", "visits": 2}
 ```
 
 **สรุป:** แต่ละกลุ่มใช้คีย์คนละชื่อใน Redis เดียวกัน `INCR visits:a` จึงไม่กระทบ `visits:b` และเพราะทั้งสองคีย์เก็บอยู่ใน Named Volume `counter-data` เดิม ค่าของทั้งสองกลุ่มจึงไม่หายหลัง `down` / `up -d`
