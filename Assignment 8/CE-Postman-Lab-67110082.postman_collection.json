@@ -807,7 +807,7 @@
     },
     {
       "name": "04-Assignment",
-      "description": "Assignment 8: PUT, DELETE และ GET หลัง DELETE (โพสต์ id=2)\nRun เฉพาะ folder นี้: Iterations=1, Delay=500 ms, No environment, ไม่เลือก Data file\nผลคาดหวัง 3 requests / 6 tests ผ่าน",
+      "description": "Assignment 8: PUT, DELETE และ GET หลัง DELETE (โพสต์ id=2)\nทุก request ตั้งค่าครบแล้ว แค่เปิดแล้วกด Send ตามลำดับ 01 → 02 → 03 แล้วแคปภาพ\nรูป1: แถบซ้ายกาง folder นี้ให้เห็น 3 requests\nรูป8: กด Run ที่ folder นี้ (Iterations=1, Delay=500 ms, No environment) ผลต้องได้ 3 requests / 6 tests ผ่าน",
       "item": [
         {
           "name": "01 PUT update post 2",
@@ -817,6 +817,11 @@
               {
                 "key": "Content-Type",
                 "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "User-Agent",
+                "value": "PostmanRuntime/7.44.0",
                 "type": "text"
               }
             ],
@@ -832,7 +837,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "กด Send → รูป2: method+URL+Body+response (200, title เป็นชื่อเรา) / รูป3: Test Results 2 passed"
           },
           "response": [],
           "event": [
@@ -860,11 +866,18 @@
           "name": "02 DELETE post 2",
           "request": {
             "method": "DELETE",
-            "header": [],
+            "header": [
+              {
+                "key": "User-Agent",
+                "value": "PostmanRuntime/7.44.0",
+                "type": "text"
+              }
+            ],
             "url": "https://jsonplaceholder.typicode.com/posts/2",
             "auth": {
               "type": "noauth"
-            }
+            },
+            "description": "กด Send → รูป4: method+URL+response (200, {}) / รูป5: Test Results 2 passed"
           },
           "response": [],
           "event": [
@@ -888,11 +901,147 @@
           "name": "03 GET after delete",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "User-Agent",
+                "value": "PostmanRuntime/7.44.0",
+                "type": "text"
+              }
+            ],
             "url": "https://jsonplaceholder.typicode.com/posts/2",
             "auth": {
               "type": "noauth"
+            },
+            "description": "กด Send หลังข้อ 02 → รูป6: method+URL+response (200, id=2) / รูป7: Test Results 2 passed"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Post 2 still exists\", () => {",
+                  "  pm.expect(pm.response.json().id).to.eql(2);",
+                  "});"
+                ]
+              }
             }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05-ส่งงาน",
+      "description": "กด Send ตามลำดับ รูป1 (PUT) → รูป2 (DELETE) → รูป3 (GET after delete) แล้วแคปภาพแต่ละอัน",
+      "item": [
+        {
+          "name": "รูป1",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "User-Agent",
+                "value": "PostmanRuntime/7.44.0",
+                "type": "text"
+              }
+            ],
+            "url": "https://jsonplaceholder.typicode.com/posts/2",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": 2,\n  \"title\": \"Updated by รัขพล 67110082\",\n  \"body\": \"My assignment update\",\n  \"userId\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "รูป1 = 01 PUT update post 2 — กด Send แล้วแคปภาพ"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Updated post matches my body\", () => {",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.id).to.eql(2);",
+                  "  pm.expect(data.title).to.eql(\"Updated by รัขพล 67110082\");",
+                  "  pm.expect(data.body).to.eql(\"My assignment update\");",
+                  "  pm.expect(data.userId).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "รูป2",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "User-Agent",
+                "value": "PostmanRuntime/7.44.0",
+                "type": "text"
+              }
+            ],
+            "url": "https://jsonplaceholder.typicode.com/posts/2",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "รูป2 = 02 DELETE post 2 — กด Send แล้วแคปภาพ"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Delete response is empty\", () => {",
+                  "  pm.expect(pm.response.json()).to.deep.eql({});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "รูป3",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "User-Agent",
+                "value": "PostmanRuntime/7.44.0",
+                "type": "text"
+              }
+            ],
+            "url": "https://jsonplaceholder.typicode.com/posts/2",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "รูป3 = 03 GET after delete — กด Send แล้วแคปภาพ"
           },
           "response": [],
           "event": [
