@@ -1,0 +1,6 @@
+$kind: collection
+description: |-
+  Assignment 8: PUT, DELETE และ GET หลัง DELETE (โพสต์ id=2)
+  Run เฉพาะ folder นี้: Iterations=1, Delay=500 ms, No environment, ไม่เลือก Data file
+  ผลคาดหวัง 3 requests / 6 tests ผ่าน
+order: 4000
