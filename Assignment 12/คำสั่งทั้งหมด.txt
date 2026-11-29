@@ -1,0 +1,72 @@
+=== ขั้นตอนทำงาน Docker Lab (รันใน Terminal ที่โฟลเดอร์ docker-counter-lab) ===
+เปิด Docker Desktop ก่อน แล้วเช็ก:  docker version  (ต้องเห็นทั้ง Client และ Server)
+ทุกครั้งที่ได้ผลลัพธ์ ให้ก๊อปข้อความจาก Terminal ไปวางในช่อง [วางผล...] ของ report.md
+
+------------------------------------------------------------
+ขั้น A: แล็บส่วน 3-5 (ใช้ไฟล์ตั้งต้นก่อน)
+------------------------------------------------------------
+1) ก๊อป app.py และ compose.yaml จากโฟลเดอร์ starter_ส่วน3-5 มาทับใน docker-counter-lab ชั่วคราว
+
+ส่วน 3:
+docker build -t ce-counter:lab .
+docker image inspect ce-counter:lab --format "{{json .Config.Cmd}}"
+
+ส่วน 4 (Checkpoint 1):
+docker compose config --quiet
+docker compose up -d --build
+docker compose ps
+curl http://127.0.0.1:8080/
+curl http://127.0.0.1:8080/health
+docker compose exec redis redis-cli GET visits
+docker compose exec web python -c "import socket; print(socket.gethostbyname('redis'))"
+
+ส่วน 5.1 (Checkpoint 2) - เปิด http://127.0.0.1:8080/ หลายครั้งก่อน แล้วหยุด
+docker compose exec redis redis-cli GET visits        <- ค่า N
+docker compose down
+docker compose up -d
+docker compose exec redis redis-cli GET visits        <- ต้องเท่า N
+curl http://127.0.0.1:8080/                           <- ต้องได้ N+1
+
+ส่วน 5.2 - แก้ APP_LABEL ใน compose.yaml เป็น "CE Docker" แล้ว Save
+docker compose restart web
+curl http://127.0.0.1:8080/                           <- ยังเป็นชื่อเดิม
+docker compose up -d web
+curl http://127.0.0.1:8080/                           <- ชื่อใหม่ CE Docker
+
+------------------------------------------------------------
+ขั้น B: Assignment 1 + 2 (ใช้ไฟล์ฉบับสุดท้าย)
+------------------------------------------------------------
+2) ก๊อป app.py และ compose.yaml ฉบับสุดท้าย (จาก zip โฟลเดอร์ docker-counter-lab) กลับมาทับ
+   (ห้ามใช้ down -v)
+
+docker compose up -d --build
+docker compose ps                                     <- รอจน web และ web-b ขึ้น (healthy) ถ้ายังไม่ขึ้นรอ 10 วิแล้วรันซ้ำ
+
+Assignment 1 - ตัวนับไม่เพิ่มเองจาก healthcheck:
+docker compose exec redis redis-cli GET visits:a
+   (รอ 10 วินาทีขึ้นไป ห้ามเปิดเว็บ)
+docker compose exec redis redis-cli GET visits:a      <- ต้องเท่าเดิม
+
+Assignment 2 - แยกตัวนับ A/B:
+curl http://127.0.0.1:8081/                           <- เริ่มตัวนับ B
+docker compose exec redis redis-cli GET visits:a
+docker compose exec redis redis-cli GET visits:b
+curl http://127.0.0.1:8080/
+curl http://127.0.0.1:8080/
+curl http://127.0.0.1:8080/
+docker compose exec redis redis-cli GET visits:a      <- เพิ่ม 3
+docker compose exec redis redis-cli GET visits:b      <- เท่าเดิม
+
+Assignment 2 - ข้อมูลอยู่หลัง down/up:
+docker compose down
+docker compose up -d
+docker compose exec redis redis-cli GET visits:a      <- เท่าก่อน down
+docker compose exec redis redis-cli GET visits:b      <- เท่าก่อน down
+curl http://127.0.0.1:8080/
+curl http://127.0.0.1:8081/
+
+------------------------------------------------------------
+ส่งงาน: zip เฉพาะ 6 ไฟล์ใน docker-counter-lab
+(app.py requirements.txt .dockerignore Dockerfile compose.yaml report.md)
+ชื่อ 67110082-docker-lab.zip
+เสร็จแล้วรัน docker compose down
