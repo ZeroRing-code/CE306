@@ -1,0 +1,4 @@
+$kind: collection
+description: Import แล้วกด Send ทีละ request ตามลำดับ 1 → 7 (ต้องรัน npm run dev ในโฟลเดอร์ Workshop5 ค้างไว้ก่อน)
+variables:
+  baseUrl: http://localhost:3000/api/v1/todos
