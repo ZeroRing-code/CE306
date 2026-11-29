@@ -1,0 +1,15 @@
+เปิด Git Bash ในโฟลเดอร์ git-student-lab แล้วแคปผลตามนี้ เซฟรูปไว้ในโฟลเดอร์ "รูป" (นอก git-student-lab)
+
+รูป1 (แล็บ+Assignment 1): git --no-pager log --oneline --decorate --graph --all
+รูป2: git status          -> On branch main / working tree clean
+
+รูป3 (Assignment 2 ส่วน A): แก้ README.md บรรทัด Goal เป็น "Goal: Stop learning Git." กด Save แล้วรัน
+      git diff
+รูป4: git restore README.md  แล้วรัน  cat README.md  และ  git status   (ต้อง clean)
+
+รูป5 (Assignment 2 ส่วน B): git --no-pager log --oneline -3
+      ต้องเห็น Revert "Set incorrect learning goal" / Set incorrect learning goal / Add practice tasks and plan link
+รูป6: git status          -> clean
+
+เสร็จแล้ว zip โฟลเดอร์ 67110082-git-assignment ทั้งโฟลเดอร์ (ต้องมี .git ซ่อนอยู่ใน git-student-lab)
+ตั้งชื่อ 67110082-git-assignment.zip
